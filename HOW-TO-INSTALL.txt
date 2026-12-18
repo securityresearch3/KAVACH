@@ -1,0 +1,19 @@
+KAVACH · GOVERNMENT OFFICES (drop-in)
+
+1. Close the app if it is running.
+2. Unzip this and copy everything inside "kavach-dropin" into your Kavach project folder
+   (the folder that has package.json and index.html). Say YES to replace files.
+   This replaces:  package.json        (same as yours, plus "leaflet")
+                   src/renderer.jsx    (dashboard with the Government Offices card)
+   This adds:      src/features/gov-offices/
+3. In that folder, run:
+      npm install
+      npm start
+4. Sign in on the Kavach screen. The "Government offices near me" card is on the dashboard.
+   Its "Open full page" button opens the map page.
+
+If your old src/renderer.jsx had other cards, back it up first. Then add
+   <GovOfficesCard />
+next to them, and put your old cards where it says "Add your other dashboard cards here".
+
+Tip: the map opens on Pune. Search your town, taluka or PIN code and it remembers it.

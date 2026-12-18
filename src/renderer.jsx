@@ -1,4 +1,5 @@
-// Kavach — renderer (React). Full replacement: menu bar + Dashboard + City security + City weather.
+// Kavach — renderer (React). Full replacement: menu bar + Dashboard + City security + City weather
+// + Government offices.
 // The login gate lives in index.html; it fires "kavach:signin" and window.kavachSignOut() signs out.
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -8,6 +9,7 @@ import CitySecurityPage, { CitySecuritySummary } from './pages/CitySecurityPage.
 import RepresentativesPage, { RepresentativesSummary } from './pages/RepresentativesPage.jsx';
 import { PoliceSummary, PolicePage, HospitalsSummary, HospitalsPage } from './pages/NearbyHelpPage.jsx';
 import InsurancePage, { InsuranceSummary } from './pages/InsurancePage.jsx';
+import { GovOfficesCard, GovOfficesPage } from './features/gov-offices';
 import './app.css';
 
 const PAGES = [
@@ -17,6 +19,7 @@ const PAGES = [
   { id: 'representatives', label: 'My representatives' },
   { id: 'police', label: 'Police stations' },
   { id: 'hospitals', label: 'Hospitals' },
+  { id: 'gov-offices', label: 'Govt offices' },
   { id: 'insurance', label: 'Mediclaim' },
 ];
 
@@ -43,6 +46,7 @@ function Dashboard({ setPage }) {
           <CitySecuritySummary onOpen={() => setPage('city-security')} />
           <PoliceSummary onOpen={() => setPage('police')} />
           <HospitalsSummary onOpen={() => setPage('hospitals')} />
+          <GovOfficesCard onOpen={() => setPage('gov-offices')} />
           <InsuranceSummary onOpen={() => setPage('insurance')} />
         </div>
         <div className="dash-side">
@@ -80,6 +84,7 @@ function App() {
       {page === 'representatives' && <RepresentativesPage />}
       {page === 'police' && <PolicePage />}
       {page === 'hospitals' && <HospitalsPage />}
+      {page === 'gov-offices' && <GovOfficesPage onBack={() => setPage('dashboard')} />}
       {page === 'insurance' && <InsurancePage />}
     </div>
   );
