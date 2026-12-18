@@ -1,0 +1,57 @@
+/* Kavach city weather — matches the login theme (dark steel, teal, amber) */
+.kw-card {
+  --kw-teal: #39c2d2; --kw-amber: #ff9f3a; --kw-ice: #eef3f6; --kw-muted: rgba(238,243,246,.6);
+  --kw-line: rgba(90,200,215,.26);
+  background: linear-gradient(180deg, rgba(11,22,32,.85), rgba(5,11,17,.9));
+  border: 1px solid var(--kw-line); border-radius: 14px; padding: 16px;
+  color: var(--kw-ice); font-family: Inter, system-ui, sans-serif; min-width: 0;
+}
+.kw-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+.kw-head h3 { margin: 0; font-family: Oswald, sans-serif; letter-spacing: .12em; text-transform: uppercase; font-size: 1rem; }
+.kw-src { margin-left: auto; font-family: "Space Mono", monospace; font-size: .66rem; color: var(--kw-muted); }
+.kw-open { background: none; border: 1px solid var(--kw-line); color: var(--kw-teal); border-radius: 8px; padding: 3px 10px; cursor: pointer; font-size: .72rem; }
+.kw-open:hover { border-color: var(--kw-teal); }
+
+.kw-search { position: relative; margin-bottom: 10px; }
+.kw-search input { width: 100%; box-sizing: border-box; background: rgba(4,8,14,.6); color: var(--kw-ice);
+  border: 1px solid rgba(57,194,210,.22); border-radius: 9px; padding: 9px 12px; font-size: .9rem; }
+.kw-search input:focus { outline: none; border-color: var(--kw-teal); }
+.kw-results { position: absolute; z-index: 10; left: 0; right: 0; top: 100%; margin: 4px 0 0; padding: 4px; list-style: none;
+  background: #08131c; border: 1px solid var(--kw-line); border-radius: 9px; max-height: 260px; overflow: auto; }
+.kw-results button { width: 100%; text-align: left; background: none; border: 0; color: var(--kw-ice); padding: 7px 8px; border-radius: 6px; cursor: pointer; }
+.kw-results button:hover { background: rgba(57,194,210,.1); }
+.kw-results span { color: var(--kw-muted); font-size: .78rem; }
+
+.kw-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.kw-chip { display: inline-flex; border: 1px solid var(--kw-line); border-radius: 999px; overflow: hidden; }
+.kw-chip button { background: none; border: 0; color: var(--kw-muted); padding: 4px 10px; cursor: pointer; font-size: .78rem; }
+.kw-chip.on { border-color: var(--kw-teal); background: rgba(57,194,210,.12); }
+.kw-chip.on button { color: var(--kw-ice); }
+.kw-chip .kw-x { padding: 4px 8px 4px 2px; }
+.kw-chip .kw-x:hover { color: var(--kw-amber); }
+
+.kw-now { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: center; }
+.kw-icon { font-size: 2.4rem; line-height: 1; }
+.kw-temp { font-family: Oswald, sans-serif; font-size: 2rem; font-weight: 600; line-height: 1; }
+.kw-label { color: var(--kw-muted); font-size: .82rem; }
+.kw-stats { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 8px 0 0; }
+.kw-stats dt { font-family: "Space Mono", monospace; font-size: .6rem; letter-spacing: .1em; text-transform: uppercase; color: var(--kw-teal); }
+.kw-stats dd { margin: 2px 0 0; font-size: .85rem; }
+
+.kw-alerts { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 4px; }
+.kw-alerts li { font-size: .78rem; padding: 5px 8px; border-radius: 7px; border-left: 3px solid var(--kw-amber); background: rgba(255,159,58,.08); }
+.kw-alerts li.high { border-color: #ff5a4a; background: rgba(255,90,74,.1); }
+
+.kw-days { list-style: none; padding: 0; margin: 12px 0 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.kw-days li { display: grid; justify-items: center; gap: 3px; padding: 6px 2px; border: 1px solid rgba(90,200,215,.14); border-radius: 9px; font-size: .74rem; }
+.kw-range i { color: var(--kw-muted); font-style: normal; }
+
+.kw-muted { color: var(--kw-muted); font-size: .82rem; }
+.kw-err { color: var(--kw-amber); font-size: .82rem; }
+
+/* Compact dashboard card: tighter, 3-day strip, 2x2 stats */
+.kw-compact { padding: 12px; }
+.kw-compact .kw-stats { grid-template-columns: repeat(2, 1fr); }
+.kw-compact .kw-days { grid-template-columns: repeat(3, 1fr); }
+.kw-compact .kw-icon { font-size: 2rem; }
+.kw-compact .kw-temp { font-size: 1.7rem; }
