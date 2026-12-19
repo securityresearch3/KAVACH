@@ -1,0 +1,43 @@
+# Kavach · CodeQL code scanning
+# GitHub's free static analysis for public repositories. It reads the JavaScript
+# and flags security bugs such as XSS, unsafe URL handling and injection.
+# SSDLC stage: VERIFY. Results appear under Security → Code scanning.
+#
+# Once it has run green a few times, you can make it a merge gate:
+# Settings → Rules → your ruleset → "Require code scanning results".
+
+name: CodeQL
+
+on:
+  pull_request:
+    branches: [stage, main] # Scan every PR into the protected branches.
+  push:
+    branches: [stage, main] # Scan what lands on them.
+  schedule:
+    - cron: '23 3 * * 1' # Weekly re-scan (Monday 03:23 UTC) to catch newly published rules.
+
+permissions:
+  contents: read # [SEC] Read the code...
+  security-events: write # ...and upload findings. Nothing else.
+
+jobs:
+  analyze:
+    name: Analyze (javascript-typescript)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false # [SEC] Do not leave the token on disk.
+
+      - name: Initialise CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript # Covers .js, .mjs and .jsx.
+          queries: security-extended # Wider set of security queries than the default.
+
+      - name: Run analysis
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: /language:javascript-typescript

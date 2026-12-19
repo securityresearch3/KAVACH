@@ -1,3 +1,28 @@
+# =============================================================================
+# Kavach · .gitignore
+# Files that must NEVER be committed. Security-relevant entries are marked [SEC].
+# =============================================================================
+
+# ---- Kavach-specific -------------------------------------------------------
+# [SEC] Local secrets, keys and certificates (code-signing certs, API keys)
+*.pem
+*.key
+*.p12
+*.pfx
+*.cer
+secrets/
+# [SEC] Local app data a developer may export while testing
+*.sqlite
+*.db
+# OS clutter
+.DS_Store
+Thumbs.db
+# Editor folders
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# ---- Generic Node.js entries (from github/gitignore) ------------------------
 # Logs
 logs
 *.log

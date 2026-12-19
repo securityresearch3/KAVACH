@@ -1,0 +1,6 @@
+# Kavach · Issue chooser settings
+blank_issues_enabled: false # Everyone uses a form, so reports have the details we need.
+contact_links:
+  - name: Report a security vulnerability (private)
+    url: https://docs.github.com/en/code-security/security-advisories/guidance-on-reporting-and-writing-information-about-vulnerabilities/privately-reporting-a-security-vulnerability
+    about: Please report vulnerabilities privately through the repository's Security tab, not as a public issue.

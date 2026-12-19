@@ -1,0 +1,16 @@
+# Kavach · Code owners
+# GitHub automatically asks these people to review PRs that touch matching files.
+# Replace the handle below with your own GitHub username if it differs.
+# Later lines win over earlier ones.
+
+# Default owner for everything.
+*                       @Prafukl
+
+# Security-critical files: changes here need the maintainer's eyes.
+/forge.config.mjs       @Prafukl
+/src/main.js            @Prafukl
+/src/preload.js         @Prafukl
+/src/gate/              @Prafukl
+/.github/               @Prafukl
+/docs/THREAT_MODEL.md   @Prafukl
+/SECURITY.md            @Prafukl

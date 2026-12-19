@@ -1,0 +1,658 @@
+/* ==========================================================================
+   Kavach · Sign-in layer styles (src/gate/gate.css)
+   --------------------------------------------------------------------------
+   Every selector is scoped under #gate so nothing here can leak into, or
+   clash with, the React dashboard that renders into #root underneath.
+   Layer order (z-index), back to front:
+     0 glow · 1 canvas globe · 3 colour grade + vignette · 4 film grain
+     5 HUD text · 6 login stage · 20 letterbox bars · 21 footer
+     30 mute button · 40 sign-in flash · 9999 the whole gate over the app
+   ========================================================================== */
+
+/* ---------- Base reset (same as the original host page) ---------- */
+:root {
+  /* Respect notches / rounded corners on devices that have them. */
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+html,
+body {
+  margin: 0; /* Remove the browser's default 8px page margin. */
+}
+body {
+  font:
+    14px system-ui,
+    -apple-system,
+    sans-serif; /* Default font for the dashboard. */
+}
+img {
+  max-width: 100%; /* Images never overflow their container. */
+}
+[hidden] {
+  display: none !important; /* The hidden attribute always wins. */
+}
+
+/* ---------- Design tokens (colours and font stacks) ---------- */
+#gate {
+  --ink: #04070b; /* Deepest background. */
+  --steel: #071019; /* Mid background. */
+  --ice: #eef3f6; /* Main text colour. */
+  --muted: rgba(238, 243, 246, 0.6); /* Secondary text. */
+  --accent: #ff9f3a; /* Amber accent (buttons, alerts). */
+  --accent-2: #ffd49a; /* Light amber. */
+  --teal: #39c2d2; /* Teal accent (labels, HUD). */
+  --teal-bright: #73e6f0; /* Bright teal. */
+  --line: rgba(90, 200, 215, 0.26); /* Thin border colour. */
+  color-scheme: dark; /* Native controls render in dark mode. */
+  --disp: 'Oswald', 'Arial Narrow', sans-serif; /* Display font stack. */
+  --mono: 'Space Mono', ui-monospace, monospace; /* Monospace font stack. */
+  --ui: 'Inter', system-ui, sans-serif; /* Interface font stack. */
+}
+
+/* ---------- Gate container ---------- */
+#gate * {
+  box-sizing: border-box; /* Padding is included in width/height. */
+}
+#gate {
+  height: 100%; /* Fill the window. */
+  margin: 0; /* No outer spacing. */
+  font-family: var(--ui); /* Interface font. */
+  color: var(--ice); /* Default text colour. */
+  background:
+    radial-gradient(
+      70% 55% at 50% 40%,
+      rgba(57, 194, 210, 0.12),
+      transparent 60%
+    ),
+    radial-gradient(
+      120% 90% at 50% 120%,
+      #07202a 0%,
+      var(--steel) 44%,
+      var(--ink) 100%
+    ); /* Teal glow over a dark radial floor. */
+  overflow-x: hidden; /* Never scroll sideways. */
+  position: fixed; /* Sits on top of the whole app... */
+  inset: 0; /* ...edge to edge... */
+  z-index: 9999; /* ...above everything else. */
+  overflow: auto; /* Scroll vertically on very short windows. */
+  transform: translateZ(0); /* Own GPU layer for smooth fading. */
+  transition: opacity 0.6s ease; /* Fade out after sign-in. */
+}
+
+/* ---------- Full-screen effect layers ---------- */
+#gate .fx,
+#gate .glow,
+#gate .grade,
+#gate .grain,
+#gate .hud {
+  position: fixed; /* Pinned to the window. */
+  inset: 0; /* Cover the whole window. */
+  pointer-events: none; /* Clicks pass through to the form. */
+}
+#gate .glow {
+  z-index: 0; /* Bottom layer. */
+  background: radial-gradient(
+    42vmin 42vmin at 50% 40%,
+    rgba(57, 194, 210, 0.16),
+    transparent 66%
+  ); /* Soft teal halo behind the globe. */
+  mix-blend-mode: screen; /* Brightens what is under it. */
+}
+#gate .fx {
+  z-index: 1; /* The <canvas> globe and stars. */
+}
+#gate .grade {
+  z-index: 3; /* Colour grade above the globe. */
+  mix-blend-mode: soft-light; /* Tints without hiding detail. */
+  opacity: 0.8; /* Slightly subtle. */
+  background: linear-gradient(
+    180deg,
+    rgba(255, 160, 80, 0.42) 0%,
+    rgba(120, 200, 215, 0.08) 40%,
+    rgba(8, 34, 48, 0.3) 72%,
+    rgba(6, 28, 42, 0.7) 100%
+  ); /* Warm top, cool bottom. */
+}
+#gate .vignette {
+  position: fixed; /* Pinned. */
+  inset: 0; /* Full window. */
+  z-index: 3; /* Same level as the grade. */
+  pointer-events: none; /* Click-through. */
+  background: radial-gradient(
+    130% 100% at 50% 38%,
+    transparent 46%,
+    rgba(2, 4, 8, 0.5) 78%,
+    rgba(1, 2, 5, 0.92) 100%
+  ); /* Darkened edges. */
+}
+#gate .grain {
+  z-index: 4; /* Film grain on top of the picture. */
+  opacity: 0.055; /* Barely visible. */
+  mix-blend-mode: overlay; /* Blends into the colours below. */
+  animation: grain 0.5s steps(3) infinite; /* Jitter so it looks like film. */
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='140' height='140' filter='url(%23n)'/></svg>"); /* Inline SVG noise, no network fetch. */
+  background-size: 170px 170px; /* Tile size of the noise. */
+}
+
+/* ---------- Cinematic letterbox bars ---------- */
+#gate .gbars {
+  position: fixed; /* Pinned. */
+  left: 0; /* Full width... */
+  right: 0; /* ...edge to edge. */
+  z-index: 20; /* Above the stage. */
+  height: clamp(16px, 4.2vh, 42px); /* Scales with window height. */
+  pointer-events: none; /* Click-through. */
+  background: linear-gradient(
+    var(--d, 180deg),
+    #000 40%,
+    rgba(0, 0, 0, 0.6) 100%
+  ); /* Black fading inward. */
+}
+#gate .gbars.top {
+  top: 0; /* Top bar. */
+}
+#gate .gbars.bot {
+  bottom: 0; /* Bottom bar... */
+  --d: 0deg; /* ...with the gradient flipped. */
+}
+
+/* ---------- HUD corner text and brackets ---------- */
+#gate .hud {
+  z-index: 5; /* Above effects, below the form. */
+  font-family: var(--mono); /* Terminal look. */
+  color: var(--teal); /* Teal text. */
+  text-transform: uppercase; /* ALL CAPS. */
+}
+#gate .hud .blk {
+  position: absolute; /* Placed in a corner. */
+  font-size: clamp(0.52rem, 1.5vw, 0.64rem); /* Small, responsive. */
+  letter-spacing: 0.18em; /* Spaced out. */
+  line-height: 1.7; /* Airy lines. */
+  opacity: 0.72; /* Subdued. */
+}
+#gate .hud .tl {
+  top: max(
+    50px,
+    calc(env(safe-area-inset-top, 0px) + 50px)
+  ); /* Top-left block. */
+  left: max(18px, env(safe-area-inset-left, 0px));
+}
+#gate .hud .bl {
+  bottom: max(
+    50px,
+    calc(env(safe-area-inset-bottom, 0px) + 50px)
+  ); /* Bottom-left block. */
+  left: max(18px, env(safe-area-inset-left, 0px));
+}
+#gate .hud .br {
+  bottom: max(
+    50px,
+    calc(env(safe-area-inset-bottom, 0px) + 50px)
+  ); /* Bottom-right block. */
+  right: max(18px, env(safe-area-inset-right, 0px));
+  text-align: right; /* Right-aligned text. */
+}
+#gate .hud .amb {
+  color: var(--accent); /* Amber highlight words. */
+}
+#gate .hud .brk {
+  position: absolute; /* Corner bracket. */
+  width: 26px; /* Bracket size. */
+  height: 26px;
+  border: 1px solid var(--line); /* Thin teal line. */
+}
+#gate .hud .b1 {
+  top: max(
+    40px,
+    calc(env(safe-area-inset-top, 0px) + 40px)
+  ); /* Top-left bracket. */
+  left: max(10px, env(safe-area-inset-left, 0px));
+  border-right: 0; /* Only two sides drawn, forming an L. */
+  border-bottom: 0;
+}
+#gate .hud .b2 {
+  top: max(
+    40px,
+    calc(env(safe-area-inset-top, 0px) + 40px)
+  ); /* Top-right bracket. */
+  right: max(10px, env(safe-area-inset-right, 0px));
+  border-left: 0;
+  border-bottom: 0;
+}
+#gate .hud .b3 {
+  bottom: max(
+    40px,
+    calc(env(safe-area-inset-bottom, 0px) + 40px)
+  ); /* Bottom-left bracket. */
+  left: max(10px, env(safe-area-inset-left, 0px));
+  border-right: 0;
+  border-top: 0;
+}
+#gate .hud .b4 {
+  bottom: max(
+    40px,
+    calc(env(safe-area-inset-bottom, 0px) + 40px)
+  ); /* Bottom-right bracket. */
+  right: max(10px, env(safe-area-inset-right, 0px));
+  border-left: 0;
+  border-top: 0;
+}
+@media (max-width: 560px) {
+  #gate .hud .blk {
+    display: none; /* Hide HUD text on narrow windows so it never covers the form. */
+  }
+}
+
+/* ---------- Centre stage: brand + login panel ---------- */
+#gate .stage {
+  position: relative; /* Creates a stacking context. */
+  z-index: 6; /* Above all effect layers. */
+  min-height: 100%; /* At least one full screen tall. */
+  display: flex; /* Vertical stack... */
+  flex-direction: column;
+  align-items: center; /* ...centred horizontally... */
+  justify-content: center; /* ...and vertically. */
+  gap: clamp(16px, 3.4vh, 28px); /* Space between brand and panel. */
+  padding-block: clamp(44px, 8vh, 78px); /* Clears the letterbox bars. */
+  padding-left: max(18px, env(safe-area-inset-left, 0px)); /* Side gutters. */
+  padding-right: max(18px, env(safe-area-inset-right, 0px));
+  text-align: center; /* Centred text. */
+}
+#gate .brand {
+  display: flex; /* Emblem, eyebrow, wordmark, rule, tagline... */
+  flex-direction: column; /* ...stacked vertically. */
+  align-items: center;
+  gap: 9px;
+}
+#gate .shield {
+  width: clamp(80px, 13vmin, 120px); /* Emblem size. */
+  height: auto; /* Keep aspect ratio. */
+  filter: drop-shadow(0 6px 22px rgba(0, 0, 0, 0.6))
+    drop-shadow(0 0 14px rgba(57, 194, 210, 0.4)); /* Shadow + teal glow. */
+  animation: floaty 7s ease-in-out infinite; /* Gentle bobbing. */
+}
+#gate .eyebrow {
+  font-family: var(--mono); /* Small label above the wordmark. */
+  font-size: clamp(0.6rem, 2.2vw, 0.74rem);
+  letter-spacing: 0.34em;
+  color: var(--teal);
+  text-transform: uppercase;
+  margin: 0;
+  opacity: 0.92;
+}
+#gate .word {
+  font-family: var(--disp); /* The big KAVACH wordmark. */
+  font-weight: 700;
+  margin: 0;
+  line-height: 0.92;
+  font-size: clamp(2.8rem, 13vw, 5.6rem);
+  letter-spacing: 0.22em;
+  text-wrap: balance;
+  padding-left: 0.22em; /* Balances the trailing letter-spacing so it looks centred. */
+  color: var(--ice);
+  text-shadow: 0 2px 26px rgba(57, 194, 210, 0.25);
+}
+#gate .rule {
+  display: flex; /* "Threat Console · Live" with lines either side. */
+  align-items: center;
+  gap: 12px;
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: clamp(0.62rem, 2.2vw, 0.76rem);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  padding-left: 0.3em;
+}
+#gate .rule::before,
+#gate .rule::after {
+  content: ''; /* Decorative line. */
+  height: 1px;
+  width: clamp(24px, 8vw, 58px);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--accent)
+  ); /* Left line fades in. */
+}
+#gate .rule::after {
+  background: linear-gradient(
+    90deg,
+    var(--accent),
+    transparent
+  ); /* Right line fades out. */
+}
+#gate .tagline {
+  font-family: var(--ui); /* One-line description. */
+  color: var(--muted);
+  font-size: clamp(0.9rem, 2.7vw, 1.06rem);
+  max-width: 38ch; /* Comfortable reading width. */
+  margin: 0;
+}
+
+/* ---------- Login panel ---------- */
+#gate .gpanel {
+  width: min(372px, 92vw); /* Card width. */
+  background: linear-gradient(
+    180deg,
+    rgba(11, 22, 32, 0.78),
+    rgba(5, 11, 17, 0.82)
+  ); /* Translucent dark card. */
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: clamp(20px, 5vw, 30px);
+  box-shadow:
+    0 30px 70px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(10px); /* Frosted glass. */
+  -webkit-backdrop-filter: blur(10px);
+  position: relative; /* Anchor for the gradient border below. */
+}
+#gate .gpanel::before {
+  content: ''; /* Teal-to-amber gradient border. */
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  padding: 1px; /* Border thickness. */
+  background: linear-gradient(
+    140deg,
+    rgba(57, 194, 210, 0.5),
+    transparent 42%,
+    transparent 70%,
+    rgba(255, 159, 58, 0.55)
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0); /* Cut out the middle so only the edge shows. */
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+#gate .phead {
+  font-family: var(--disp); /* "Analyst sign-in". */
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: 1.18rem;
+  margin: 0 0 2px;
+}
+#gate .psub {
+  font-family: var(--mono); /* Sub-heading under the panel title. */
+  color: var(--muted);
+  font-size: 0.74rem;
+  letter-spacing: 0.06em;
+  margin: 0 0 18px;
+}
+#gate .field {
+  display: flex; /* Label above input. */
+  flex-direction: column;
+  gap: 7px;
+  text-align: left;
+  margin-bottom: 14px;
+}
+#gate .field label {
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--teal);
+}
+#gate .field input {
+  font-family: var(--ui);
+  font-size: 0.98rem;
+  color: var(--ice);
+  background: rgba(4, 8, 14, 0.6);
+  border: 1px solid rgba(57, 194, 210, 0.22);
+  border-radius: 10px;
+  padding: 12px 14px;
+  width: 100%;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+#gate .field input::placeholder {
+  color: rgba(238, 243, 246, 0.32); /* Faint placeholder. */
+}
+#gate .field input:focus {
+  outline: none; /* Replaced by the visible ring below (keyboard users still see focus). */
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3px rgba(57, 194, 210, 0.16);
+}
+#gate .enter {
+  width: 100%; /* Full-width Authenticate button. */
+  border: 0;
+  cursor: pointer;
+  margin-top: 4px;
+  font-family: var(--disp);
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  font-size: 0.94rem;
+  color: #241305;
+  padding: 13px 18px;
+  border-radius: 11px;
+  background: linear-gradient(180deg, #ffb871, var(--accent) 58%, #e0701f);
+  box-shadow:
+    0 10px 24px rgba(255, 159, 58, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  transition:
+    transform 0.12s,
+    box-shadow 0.2s,
+    filter 0.2s;
+}
+#gate .enter:hover {
+  filter: brightness(1.06);
+  box-shadow: 0 12px 30px rgba(255, 159, 58, 0.45);
+}
+#gate .enter:active {
+  transform: translateY(1px); /* Pressed feel. */
+}
+#gate .hint {
+  font-family: var(--mono);
+  margin: 14px 0 0;
+  font-size: 0.68rem;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+}
+#gate .hint b {
+  color: var(--teal);
+  font-weight: 700;
+}
+#gate .err {
+  color: var(--accent); /* Validation message. */
+  font-size: 0.74rem;
+  min-height: 1em; /* Reserve space so the layout does not jump. */
+  margin: 8px 0 0;
+  text-align: center;
+  font-family: var(--mono);
+}
+#gate .shake {
+  animation: shake 0.4s; /* Shake the form on an empty submit. */
+}
+
+/* ---------- "Access granted" state ---------- */
+#gate .welcome {
+  display: none; /* Hidden until sign-in. */
+  text-align: center;
+}
+#gate .welcome .seal {
+  width: 60px;
+  height: 60px;
+  margin: 0 auto 10px;
+  display: block;
+  filter: drop-shadow(0 0 12px rgba(57, 194, 210, 0.6));
+}
+#gate .welcome h2 {
+  font-family: var(--disp);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  margin: 0 0 4px;
+  font-size: 1.3rem;
+  color: var(--teal);
+}
+#gate .welcome p {
+  font-family: var(--mono);
+  color: var(--muted);
+  font-size: 0.82rem;
+  margin: 0 0 18px;
+  letter-spacing: 0.03em;
+}
+#gate .ghost-btn {
+  background: transparent; /* Outline "Sign out" button. */
+  border: 1px solid var(--line);
+  color: var(--ice);
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 9px 18px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+#gate .ghost-btn:hover {
+  background: rgba(57, 194, 210, 0.08);
+  border-color: var(--teal);
+}
+#gate.activated .shield {
+  filter: drop-shadow(
+    0 0 26px rgba(255, 159, 58, 0.55)
+  ); /* Emblem glows amber once signed in. */
+}
+
+/* ---------- Flash, mute button, footer ---------- */
+#gate .flash {
+  position: fixed; /* Full-screen amber flash on sign-in. */
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    60vmin 60vmin at 50% 40%,
+    rgba(255, 190, 120, 0.8),
+    rgba(255, 159, 58, 0.15) 46%,
+    transparent 72%
+  );
+}
+#gate .flash.go {
+  animation: flash 1s ease-out; /* Played once per sign-in. */
+}
+#gate .mute {
+  position: fixed; /* Round sound toggle, top right. */
+  z-index: 30;
+  top: max(14px, env(safe-area-inset-top, 0px));
+  right: max(14px, env(safe-area-inset-right, 0px));
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  cursor: pointer;
+  background: rgba(9, 18, 28, 0.6);
+  border: 1px solid var(--line);
+  color: var(--teal);
+  display: grid;
+  place-items: center; /* Centre the speaker icon. */
+  backdrop-filter: blur(6px);
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+#gate .mute:hover {
+  border-color: var(--teal);
+  background: rgba(57, 194, 210, 0.1);
+}
+#gate .foot {
+  position: fixed; /* Footer line at the bottom. */
+  z-index: 21;
+  left: 0;
+  right: 0;
+  bottom: max(10px, env(safe-area-inset-bottom, 0px));
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(238, 243, 246, 0.34);
+  pointer-events: none;
+}
+
+/* ---------- Animations ---------- */
+@keyframes floaty {
+  0%,
+  100% {
+    transform: translateY(0); /* Rest position. */
+  }
+  50% {
+    transform: translateY(-6px); /* Float up 6px. */
+  }
+}
+@keyframes flash {
+  0% {
+    opacity: 0;
+  }
+  16% {
+    opacity: 1; /* Quick peak. */
+  }
+  100% {
+    opacity: 0; /* Slow fade. */
+  }
+}
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-7px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(3px);
+  }
+}
+@keyframes grain {
+  0% {
+    transform: translate(0, 0);
+  }
+  33% {
+    transform: translate(-6px, 4px);
+  }
+  66% {
+    transform: translate(5px, -5px);
+  }
+  100% {
+    transform: translate(0, 0);
+  }
+}
+
+/* ---------- Responsive and accessibility tweaks ---------- */
+/* Short windows (e.g. an 800px-tall laptop): tighten the stack so the card clears the footer. */
+@media (max-height: 900px) {
+  #gate .stage {
+    gap: 14px;
+    padding-top: 48px;
+    padding-bottom: 44px;
+  }
+  #gate .brand {
+    gap: 6px;
+  }
+  #gate .shield {
+    width: clamp(64px, 10vmin, 96px);
+  }
+  #gate .word {
+    font-size: clamp(2.4rem, 10vw, 4.6rem);
+  }
+}
+/* People who ask the OS for less motion get no floating emblem and no grain jitter. */
+@media (prefers-reduced-motion: reduce) {
+  #gate .shield,
+  #gate .grain {
+    animation: none !important;
+  }
+}
