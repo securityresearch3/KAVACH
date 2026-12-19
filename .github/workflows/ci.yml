@@ -1,0 +1,48 @@
+# Kavach · Continuous Integration
+# Runs on every pull request into `stage` or `main`, and on every push to them.
+# SSDLC stage: VERIFY. Lints the code and fails on high/critical vulnerabilities
+# in production dependencies.
+#
+# To make this a merge gate: Settings → Rules → your ruleset →
+# "Require status checks to pass" → add "Lint and audit".
+
+name: CI # Name shown in the Actions tab.
+
+on:
+  pull_request:
+    branches: [stage, main] # Every PR into the two protected branches.
+  push:
+    branches: [stage, main] # And every merge that lands on them.
+
+permissions:
+  contents: read # [SEC] Least privilege: this job can only read the repo.
+
+concurrency:
+  group: ci-${{ github.ref }} # One run per branch/PR...
+  cancel-in-progress: true # ...newer pushes cancel older runs.
+
+jobs:
+  lint-and-audit:
+    name: Lint and audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15 # Never hang forever.
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false # [SEC] Do not leave the GitHub token in .git/config.
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc # Same Node version as local development.
+          cache: npm # Cache downloads between runs.
+
+      - name: Install dependencies (exactly as locked)
+        run: npm ci --ignore-scripts # [SEC] Lockfile only; no install scripts run (also skips the Electron download).
+
+      - name: Lint and format check
+        run: npm run lint # oxlint + oxfmt --check.
+
+      - name: Audit production dependencies
+        run: npm run audit # Fails on high or critical advisories.

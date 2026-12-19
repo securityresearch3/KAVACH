@@ -1,0 +1,19 @@
+# Kavach · Editor settings shared by every contributor (https://editorconfig.org)
+# Stop looking for .editorconfig files in parent folders.
+root = true
+
+[*]
+# Always UTF-8, so Marathi/Hindi text survives.
+charset = utf-8
+# Unix line endings, even on Windows.
+end_of_line = lf
+# Two spaces, never tabs.
+indent_style = space
+indent_size = 2
+# Every file ends with a newline, with no stray spaces at line ends.
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.md]
+# Markdown uses two trailing spaces for a line break, so keep them.
+trim_trailing_whitespace = false

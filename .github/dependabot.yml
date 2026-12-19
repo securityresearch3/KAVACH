@@ -1,0 +1,24 @@
+# Kavach · Dependabot
+# Opens pull requests when dependencies have updates or security fixes.
+# SSDLC stage: MAINTAIN. PRs target `stage`, so they go through the same
+# review → stage → main flow as everyone else's code.
+
+version: 2
+updates:
+  - package-ecosystem: npm # package.json / package-lock.json
+    directory: /
+    target-branch: stage # Never straight to main.
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5 # Keep the review queue manageable.
+    groups:
+      electron-forge: # Bundle all Forge packages into one PR.
+        patterns: ['@electron-forge/*']
+    labels: [dependencies]
+
+  - package-ecosystem: github-actions # Versions of actions used in .github/workflows
+    directory: /
+    target-branch: stage
+    schedule:
+      interval: weekly
+    labels: [dependencies, ci]

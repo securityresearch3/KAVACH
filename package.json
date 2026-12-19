@@ -4,7 +4,15 @@
   "version": "1.0.0",
   "private": true,
   "description": "Kavach: personal threat-intelligence console for local news and family safety",
-  "keywords": [],
+  "keywords": [
+    "osint",
+    "threat-intelligence",
+    "personal-security",
+    "family-safety",
+    "electron",
+    "react",
+    "india"
+  ],
   "license": "MIT",
   "author": {
     "name": "prafull patil",
@@ -17,7 +25,10 @@
     "make": "electron-forge make",
     "release": "electron-forge release",
     "lint": "oxlint && oxfmt --check",
-    "lint:fix": "oxlint --fix && oxfmt --write"
+    "lint:fix": "oxlint --fix && oxfmt --write",
+    "format": "oxfmt --write",
+    "audit": "npm audit --omit=dev --audit-level=high",
+    "check": "npm run lint && npm run audit"
   },
   "devDependencies": {
     "@electron-forge/cli": "^8.0.1",
